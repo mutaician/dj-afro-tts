@@ -21,6 +21,7 @@ def norm(t):  # same normalisation as asr_score.py
 
 ap = argparse.ArgumentParser(); ap.add_argument("n", type=int); ap.add_argument("--size", type=int, default=200)
 ap.add_argument("--hard", type=float, default=0.5, help="fraction taken from the most-disagreed clips")
+ap.add_argument("--main", help="auto transcript (data/asr/auto/<name>.jsonl) to prefill, e.g. a local fine-tune; v2.2 (Whisper) stays as the other model")
 a = ap.parse_args()
 
 MAN = {json.loads(l)["id"]: json.loads(l) for l in open("data/clips/manifest.jsonl")}
@@ -56,7 +57,11 @@ pick = pool[:k] + random.Random(a.n).sample(pool[k:], min(a.size - k, len(pool) 
 pick.sort(key=lambda i: (MAN[i]["film"], MAN[i]["start"]))
 
 
+M = {json.loads(l)["id"]: json.loads(l)["hyp"] for l in open(f"data/asr/auto/{a.main}.jsonl")} if a.main else None
+
+
 def drafts(i):
+    if M: return M[i], A[i]
     """Which draft goes in the box (measured on batches 1+2, 318 hand-corrected clips):
     drafts mostly agree (<50% apart) -> the longer one wins (models mostly drop words);
     drafts totally different -> v2.2 (Whisper) is usually hallucinating plausible Swahili: TDT CER 0.27 vs v2.2 0.53."""
