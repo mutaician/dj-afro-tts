@@ -1,0 +1,6 @@
+.env
+data/
+.venv*/
+__pycache__/
+# generated pages embed film audio and DJ Afro transcripts: keep them out of history (rebuild with the scripts)
+reports/

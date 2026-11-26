@@ -1,0 +1,35 @@
+[project]
+name = "dj-afro-tts"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "torch>=2.7",
+    "torchaudio>=2.7",
+    "demucs",
+    "silero-vad",
+    "soundfile",
+    "librosa",
+    "numpy",
+    "speechbrain",
+    "faster-whisper",
+    "panns-inference",
+    "tqdm",
+    "pyannote-audio>=4.1.1",
+    "transformers>=5.24.0",
+    "accelerate>=1.16.0",
+    "sentencepiece>=0.2.3",
+    "protobuf>=7.36.2",
+    "jiwer>=4.0.0",
+]
+
+[tool.uv]
+package = false
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+torchaudio = { index = "pytorch-cu128" }

@@ -1,0 +1,13 @@
+id,kind,title,verified,notes
+Wq3dtwr5cwI,movie,All About the Money (2017),yes,pilot
+B3e5N13GkSo,movie,Armour of God (Jackie Chan),yes,pilot
+r-F8biJW9T0,movie,Red Wolf (Kimonda Chinese),yes,pilot
+hDXcf0TuPoo,interview,Live Interview with DJ AFRO (Jeff Kuria),unsure,not Swahili; second speaker; parked
+1dkV9x7D-l4,movie,The Raid III,yes-auto,batch2 candidate; voice-checked by verify_voice.py
+1rnNJfiHXf8,movie,Parker (Jason Statham),yes-auto,batch2 candidate
+_H7BSH1F9m0,movie,Hard Target,yes-auto,batch2 candidate
+ogdOxXicliI,movie,RED 2 (Bruce Willis),no,rejected: voice check 26%
+oxcp439R8Gk,movie,Bridge of Dragons (Dolph Lundgren),no,rejected: not DJ Afro (user ear check 2026-11-24; voice sim 0.85)
+agGVyqeSakI,movie,Fatal Contact (Wu Jing),yes-auto,batch2 candidate
+9IdQOYQc4dA,movie,Escape from Sobibor,no,rejected: not DJ Afro (user ear check 2026-11-24; voice sim 0.85)
+x2nE0s_jsi0,movie,Singham 3 (Kihindi),yes-auto,batch2 candidate
