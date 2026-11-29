@@ -93,7 +93,7 @@ let g=null;
 items.forEach((i,k)=>{ if(i.group!==g){g=i.group;const h=document.createElement('h2');h.textContent=g;list.append(h)}
  const c=document.createElement('div');c.className='card';c.id='c_'+i.id;c.dataset.k=k;
  c.innerHTML=`<div class=lab><span class=t></span><span class=state></span></div>`+i.audio.map(x=>`<div class=aud><span></span><audio controls preload=none src="/f/${encodeURI(x.src)}"></audio></div>`).join('')
-  +(i.text?`<textarea rows=3 placeholder="type exactly what he says (lowercase ok, no punctuation needed)"></textarea>`:'')
+  +(i.text?`<textarea rows=3 spellcheck=false autocorrect=off autocapitalize=off placeholder="type exactly what he says (lowercase ok, no punctuation needed)"></textarea>`:'')
   +(i.drafts?`<div class=drafts>${i.drafts.map((d,j)=>`<div class=draft><b></b><span></span><button title="Alt+${'AB'[j]||''}">use ${'AB'[j]||''}</button></div>`).join('')}</div>`:'')
   +(i.hint&&!i.drafts?`<div class=hint><span></span>${alt(i)!=null&&i.text?' <button class=swap title="Alt+O">⇄ use this text</button>':''}</div>`:'')+`<div class=q></div><div class=opts></div>`+(i.notes?`<input placeholder="note (optional)">`:'');
  c.querySelector('.lab .t').innerHTML=''; c.querySelector('.lab .t').append(i.label, Object.assign(document.createElement('small'),{textContent:'  · '+(i.group||'')}));
