@@ -60,6 +60,9 @@ pick.sort(key=lambda i: (MAN[i]["film"], MAN[i]["start"]))
 M = {json.loads(l)["id"]: json.loads(l)["hyp"] for l in open(f"data/asr/auto/{a.main}.jsonl")} if a.main else None
 
 
+NAMES = [f"{a.main} · fine-tuned on your corrections", "v2.2 · Whisper"] if a.main else ["longer / likelier draft", "other draft"]
+
+
 def drafts(i):
     if M: return M[i], A[i]
     """Which draft goes in the box (measured on batches 1+2, 318 hand-corrected clips):
@@ -71,11 +74,12 @@ def drafts(i):
 items = [{"id": i, "group": MAN[i]["film"], "label": f"{i}  ·  {MAN[i]['dur']:.1f}s",
           "audio": [{"label": "clip", "src": MAN[i]["path"]}],
           "question": "Fix the text so it matches exactly what he says, then press a button.",
-          "options": ["correct", "skip: not afro / overlap", "skip: can't hear"],
-          "text": True, "prefill": drafts(i)[0], "hint": "other model: " + drafts(i)[1], "alt": drafts(i)[1]} for i in pick]
+          "options": ["correct", "skip: not afro / overlap", "skip: can't hear", "skip: kikuyu / other language"],
+          "text": True, "prefill": drafts(i)[0],
+          "drafts": [{"label": NAMES[0], "text": drafts(i)[0]}, {"label": NAMES[1], "text": drafts(i)[1]}]} for i in pick]
 spec = {"title": f"DJ Afro transcripts · batch {a.n}",
         "intro": ("Each box starts with the more likely model guess (grey line = second model). Edit until it matches what he says — "
-                  "your usual Sheng spelling, English words as English, numbers as words, Kikuyu words written as you hear them, "
+                  "your usual Sheng spelling, English words as English, numbers as words, "
                   "no punctuation needed — then press 'correct' "
                   "(also press it if the guess was already right). Saved on every click; stop and come back any time."),
         "items": items}
