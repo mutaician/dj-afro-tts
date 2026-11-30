@@ -43,6 +43,7 @@ def norm(t):  # same as asr_score.py; also the TDT's own output style (lowercase
 
 
 test = {i["id"] for i in json.load(open("data/review/refs1.json"))["items"]}
+if Path("data/clips/excluded.json").exists(): test |= set(json.load(open("data/clips/excluded.json")))   # never train on excluded clips
 data = {}
 for p in sorted(glob.glob("data/review/correct*.answers.json")):
     for i, v in json.load(open(p)).items():

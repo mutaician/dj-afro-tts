@@ -29,6 +29,7 @@ A = {json.loads(l)["id"]: json.loads(l)["hyp"] for l in open("data/asr/auto/saut
 B = {json.loads(l)["id"]: json.loads(l)["hyp"] for l in open("data/asr/auto/sauti-nemo-tdt-0.6b.jsonl")}
 BAD = {"B3e5N13GkSo_02327.28", "Wq3dtwr5cwI_02243.24", "B3e5N13GkSo_01036.07", "r-F8biJW9T0_00363.72", "B3e5N13GkSo_04357.10"}
 used = {i["id"] for i in json.load(open("data/review/refs1.json"))["items"]} | BAD
+if Path("data/clips/excluded.json").exists(): used |= set(json.load(open("data/clips/excluded.json")))   # damaged source etc.
 for p in glob.glob("data/review/correct*.json"):
     if not p.endswith(".answers.json"): used |= {i["id"] for i in json.load(open(p))["items"]}
 
