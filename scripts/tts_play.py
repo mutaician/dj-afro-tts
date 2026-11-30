@@ -1,7 +1,7 @@
 """DJ Afro TTS playground: type any text, hear it, every take is saved automatically.
 
   .venv-tts/bin/python scripts/tts_play.py [--run cb2 --port 8799]      -> open http://localhost:8799
-Takes: data/tts/playground/<n>.wav + history.jsonl (text, checkpoint, mode, settings, seed, your stars/notes).
+Takes: data/tts/playground/<n>.mp3 (older takes: .wav) + history.jsonl (text, checkpoint, mode, settings, seed, your stars/notes).
 Same seed + same settings = same take, so a good take can be reproduced.
 """
 import argparse, html, json, re, sys, threading, time
@@ -63,7 +63,7 @@ function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;
 function card(r){return `<div class="card" data-n="${r.n}"><div class="hdr"><b>#${r.n}</b><span>
 ${[1,2,3].map(k=>`<button class="star ${r.stars>=k?'on':''}" data-k="${k}" title="${k} star">★</button>`).join('')}
 <button class="ghost reuse">use text</button></span></div>
-<div class="txt">${esc(r.text)}</div><audio controls preload="none" src="/audio/${r.n}.wav"></audio>
+<div class="txt">${esc(r.text)}</div><audio controls preload="none" src="/audio/${r.n}.${r.ext||'wav'}"></audio><a class="meta" href="/audio/${r.n}.${r.ext||'wav'}" download="dj-afro-tts-${r.n}.${r.ext||'wav'}">download</a>
 <div class="meta">step ${r.step} · ${r.mode=='noref'?'no reference':'reference clip'} · energy ${r.exaggeration} · guidance ${r.cfg_weight} · temp ${r.temperature} · seed ${r.seed}${r.chunks&&r.chunks.length>1?` · ${r.chunks.length} parts${r.consistent===false?' (voice not held)':' (same voice)'}`:''} · ${r.secs}s audio in ${r.gen_s}s · ${r.time}</div>
 <input class="note" placeholder="note (saved automatically)" value="${esc(r.note||'')}"></div>`}
 function draw(){$('#hist').innerHTML=H.slice().reverse().map(card).join('')}
@@ -97,9 +97,9 @@ class H(BaseHTTPRequestHandler):
         if self.path == "/":
             opts = "".join(f'<option value="{s}"{" selected" if s == voice.steps[-1] else ""}>{s}</option>' for s in voice.steps)
             self._send(PAGE.replace("@@STEPS@@", opts).replace("@@HIST@@", json.dumps(load(), ensure_ascii=False).replace("</", "<\\/")), "text/html; charset=utf-8")
-        elif m := re.fullmatch(r"/audio/(\d+)\.wav", self.path):
-            f = OUT / f"{m[1]}.wav"
-            self._send(f.read_bytes(), "audio/wav") if f.exists() else self._send("not found", "text/plain", 404)
+        elif m := re.fullmatch(r"/audio/(\d+)\.(wav|mp3)", self.path):
+            f = OUT / f"{m[1]}.{m[2]}"
+            self._send(f.read_bytes(), "audio/mpeg" if m[2] == "mp3" else "audio/wav") if f.exists() else self._send("not found", "text/plain", 404)
         else: self._send("not found", "text/plain", 404)
 
     def do_POST(self):
@@ -113,9 +113,9 @@ class H(BaseHTTPRequestHandler):
                 try: wav, info = voice.say(text, step=int(d["step"]), mode=d["mode"], seed=d.get("seed"), consistent=bool(d.get("consistent", True)), **kw)
                 except Exception as e: return self._send(json.dumps(repr(e)), code=500)
                 rows = load(); n = max([r["n"] for r in rows], default=0) + 1
-                sf.write(OUT / f"{n}.wav", wav, voice.sr)
+                sf.write(OUT / f"{n}.mp3", wav, voice.sr, format="MP3")
                 r = {"n": n, "text": text, "step": info["step"], "mode": info["mode"], "seed": info["seed"], **kw,
-                     "chunks": info["chunks"], "consistent": info["consistent"], "secs": round(len(wav) / voice.sr, 1), "gen_s": round(time.time() - t0, 1),
+                     "ext": "mp3", "chunks": info["chunks"], "consistent": info["consistent"], "secs": round(len(wav) / voice.sr, 1), "gen_s": round(time.time() - t0, 1),
                      "time": time.strftime("%Y-%m-%d %H:%M"), "stars": 0, "note": ""}
                 save(rows + [r])
             self._send(json.dumps(r, ensure_ascii=False))
