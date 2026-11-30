@@ -9,7 +9,7 @@ mode "ref":   conditioned on one real clip of him (steadier, more uniform voice)
 """
 import json, random, re, sys
 from pathlib import Path
-import numpy as np, torch
+import numpy as np, soundfile as sf, torch
 sys.path.insert(0, str(Path(__file__).parent))
 from numwords import spell_numbers
 from chatterbox.mtl_tts import ChatterboxMultilingualTTS
@@ -61,16 +61,26 @@ class Voice:
             g["prompt_feat"] = g["prompt_feat"][:, :0]; g["embedding"] = self.xv[None].to(g["embedding"].dtype)
 
     @torch.inference_mode()
-    def say(self, text, step=None, mode="noref", exaggeration=0.5, cfg_weight=0.3, temperature=0.8, seed=None, pause=0.25):
+    def say(self, text, step=None, mode="noref", exaggeration=0.5, cfg_weight=0.3, temperature=0.8, seed=None, pause=0.25,
+            consistent=True):
+        """consistent: long text is generated in parts; with True, the first part(s) generated (>= 2 s) become the reference for the
+        remaining parts, so the voice stays the same through one take (each take still differs from the next)."""
         step = step or self.steps[-1]
         seed = random.randint(0, 10**6) if seed is None else int(seed)
         tf = self.tts.t3.tfmr; tf.set_adapter(str(step))
         self._conds(mode, exaggeration)
-        parts, texts = [], chunks(text)
+        parts, texts, anchor, anchored = [], chunks(text), [], False
         with torch.autocast("cuda", dtype=torch.bfloat16):
             for k, c in enumerate(texts):
+                if consistent and anchor and not anchored and sum(map(len, anchor)) / self.sr >= 2:
+                    tmp = Path("data/tmp/anchor.wav"); tmp.parent.mkdir(exist_ok=True)
+                    sf.write(tmp, np.concatenate(anchor), self.sr)
+                    self.tts.prepare_conditionals(str(tmp), exaggeration=exaggeration)
+                    self.tts.conds.t3.speaker_emb = self.spk.float(); anchored = True
                 torch.manual_seed(seed + k)
                 w = self.tts.generate(c, language_id="sw", exaggeration=exaggeration, cfg_weight=cfg_weight, temperature=temperature)
-                parts += [w.squeeze(0).float().cpu().numpy(), np.zeros(int(pause * self.sr), np.float32)]
+                w = w.squeeze(0).float().cpu().numpy()
+                if not anchored: anchor.append(w)
+                parts += [w, np.zeros(int(pause * self.sr), np.float32)]
         wav = np.concatenate(parts[:-1]) if parts else np.zeros(1, np.float32)
-        return wav, {"seed": seed, "chunks": texts, "step": step, "mode": mode}
+        return wav, {"seed": seed, "chunks": texts, "step": step, "mode": mode, "consistent": consistent}

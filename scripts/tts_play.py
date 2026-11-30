@@ -54,6 +54,7 @@ Numbers are spoken as words; punctuation splits long text into parts.</p>
 <label>guidance <input id="cfg" type="number" step="0.05" min="0" max="1" value="0.3"></label>
 <label>temperature <input id="temp" type="number" step="0.05" min="0.3" max="1.5" value="0.8"></label>
 <label>seed <input id="seed" type="number" placeholder="random"></label>
+<label title="long text is made in parts; keep the voice of the first part for the rest"><input id="cons" type="checkbox" checked> same voice across parts</label>
 </div><div class="row"><button id="go">Generate</button><span id="status"></span></div></div>
 <div id="hist"></div>
 <script>
@@ -63,13 +64,13 @@ function card(r){return `<div class="card" data-n="${r.n}"><div class="hdr"><b>#
 ${[1,2,3].map(k=>`<button class="star ${r.stars>=k?'on':''}" data-k="${k}" title="${k} star">★</button>`).join('')}
 <button class="ghost reuse">use text</button></span></div>
 <div class="txt">${esc(r.text)}</div><audio controls preload="none" src="/audio/${r.n}.wav"></audio>
-<div class="meta">step ${r.step} · ${r.mode=='noref'?'no reference':'reference clip'} · energy ${r.exaggeration} · guidance ${r.cfg_weight} · temp ${r.temperature} · seed ${r.seed} · ${r.secs}s audio in ${r.gen_s}s · ${r.time}</div>
+<div class="meta">step ${r.step} · ${r.mode=='noref'?'no reference':'reference clip'} · energy ${r.exaggeration} · guidance ${r.cfg_weight} · temp ${r.temperature} · seed ${r.seed}${r.chunks&&r.chunks.length>1?` · ${r.chunks.length} parts${r.consistent===false?' (voice not held)':' (same voice)'}`:''} · ${r.secs}s audio in ${r.gen_s}s · ${r.time}</div>
 <input class="note" placeholder="note (saved automatically)" value="${esc(r.note||'')}"></div>`}
 function draw(){$('#hist').innerHTML=H.slice().reverse().map(card).join('')}
 async function post(u,d){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});if(!r.ok)throw new Error(await r.text());return r.json()}
 async function go(){const text=$('#t').value.trim();if(!text)return;$('#go').disabled=true;$('#status').textContent='generating…';
 try{const r=await post('/say',{text,step:+$('#step').value,mode:$('#mode').value,exaggeration:+$('#ex').value,cfg_weight:+$('#cfg').value,
-temperature:+$('#temp').value,seed:$('#seed').value===''?null:+$('#seed').value});H.push(r);draw();$('#status').textContent='saved as #'+r.n;
+temperature:+$('#temp').value,consistent:$('#cons').checked,seed:$('#seed').value===''?null:+$('#seed').value});H.push(r);draw();$('#status').textContent='saved as #'+r.n;
 const a=document.querySelector('#hist audio');a&&a.play()}catch(e){$('#status').textContent='failed: '+e.message}$('#go').disabled=false}
 $('#go').onclick=go;$('#t').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))go()});
 try{$('#t').value=localStorage.getItem('afro_draft')||''}catch(e){}
@@ -79,7 +80,7 @@ clearTimeout(tm[n]);tm[n]=setTimeout(()=>post('/meta',{n,note:e.target.value}).t
 $('#hist').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;const n=+c.dataset.n,r=H.find(x=>x.n==n);
 if(e.target.classList.contains('star')){const k=+e.target.dataset.k;post('/meta',{n,stars:r.stars==k?0:k}).then(x=>{Object.assign(r,x);draw()})}
 if(e.target.classList.contains('reuse')){$('#t').value=r.text;$('#step').value=r.step;$('#mode').value=r.mode;$('#ex').value=r.exaggeration;
-$('#cfg').value=r.cfg_weight;$('#temp').value=r.temperature;$('#seed').value=r.seed;window.scrollTo(0,0)}});
+$('#cfg').value=r.cfg_weight;$('#temp').value=r.temperature;$('#seed').value=r.seed;$('#cons').checked=r.consistent!==false;window.scrollTo(0,0)}});
 draw();
 </script></main></body></html>"""
 
@@ -109,12 +110,12 @@ class H(BaseHTTPRequestHandler):
             kw = {k: float(d[k]) for k in ["exaggeration", "cfg_weight", "temperature"]}
             with LOCK:
                 t0 = time.time()
-                try: wav, info = voice.say(text, step=int(d["step"]), mode=d["mode"], seed=d.get("seed"), **kw)
+                try: wav, info = voice.say(text, step=int(d["step"]), mode=d["mode"], seed=d.get("seed"), consistent=bool(d.get("consistent", True)), **kw)
                 except Exception as e: return self._send(json.dumps(repr(e)), code=500)
                 rows = load(); n = max([r["n"] for r in rows], default=0) + 1
                 sf.write(OUT / f"{n}.wav", wav, voice.sr)
                 r = {"n": n, "text": text, "step": info["step"], "mode": info["mode"], "seed": info["seed"], **kw,
-                     "chunks": info["chunks"], "secs": round(len(wav) / voice.sr, 1), "gen_s": round(time.time() - t0, 1),
+                     "chunks": info["chunks"], "consistent": info["consistent"], "secs": round(len(wav) / voice.sr, 1), "gen_s": round(time.time() - t0, 1),
                      "time": time.strftime("%Y-%m-%d %H:%M"), "stars": 0, "note": ""}
                 save(rows + [r])
             self._send(json.dumps(r, ensure_ascii=False))
