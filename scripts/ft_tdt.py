@@ -29,6 +29,7 @@ ap = argparse.ArgumentParser(); ap.add_argument("name")
 ap.add_argument("--epochs", type=int, default=30); ap.add_argument("--layers", type=int, default=4)
 ap.add_argument("--lr", type=float, default=5e-5); ap.add_argument("--bs", type=int, default=2); ap.add_argument("--accum", type=int, default=4)
 a = ap.parse_args()
+import os; DEBUG = os.environ.get("FT_DEBUG") == "1"
 SRC = "/home/mutaician/Codes/hf-sts-test/asr-models-test/models/sauti-nemo-tdt-0.6b/sauti-nemo-tdt-0.6b.nemo"
 WAV = Path("data/asr/wav16_all")
 
@@ -54,7 +55,11 @@ print(f"train {len(train)} clips, dev {len(dev)}", flush=True)
 from nemo.collections.asr.models import ASRModel  # noqa: E402
 m = ASRModel.restore_from(SRC, map_location="cuda")
 tok = m.tokenizer
-m.joint._fused_batch_size = 1   # joint+loss one clip at a time: the B x T x U x V tensor is what ran out of 8 GB
+m.joint._fused_batch_size = 1
+from omegaconf import open_dict
+_dc = m.cfg.decoding
+with open_dict(_dc): _dc.greedy.use_cuda_graph_decoder = False   # CUDA-graph TDT decoder crashed (illegal memory access) in dev checks after training steps
+m.change_decoding_strategy(_dc, verbose=False)   # joint+loss one clip at a time: the B x T x U x V tensor is what ran out of 8 GB
 for p in m.parameters(): p.requires_grad = False
 L = m.encoder.layers; train_mods = list(L[len(L) - a.layers:]) + [m.decoder, m.joint]
 for mod in train_mods:
@@ -100,6 +105,7 @@ for ep in range(1, a.epochs + 1):
     tot = 0.0
     for k, b in enumerate(bs):
         X, XL, Y, YL = batch(b)
+        if DEBUG: print("batch", b, XL.tolist(), YL.tolist(), flush=True)
         with torch.autocast("cuda", dtype=torch.bfloat16):
             enc, el = m.forward(input_signal=X, input_signal_length=XL)
         dec, tl, _ = m.decoder(targets=Y, target_length=YL)
