@@ -18,13 +18,18 @@ ap = argparse.ArgumentParser(); ap.add_argument("name")
 ap.add_argument("--steps", type=int, default=4000); ap.add_argument("--bs", type=int, default=4)
 ap.add_argument("--lr", type=float, default=1e-4); ap.add_argument("--rank", type=int, default=32)
 ap.add_argument("--every", type=int, default=1000, help="save + render samples every N steps")
+ap.add_argument("--flow", default=None, help="fine-tuned S3Gen flow state dict (s3gen_train.py) to render with")
 ap.add_argument("--ref", default=None, help="reference clip id for sampling (default: first eval clip)")
+ap.add_argument("--no_base", action="store_true", help="skip rendering step 0")
+ap.add_argument("--prompt_drop", type=float, default=0.2, help="share of batches trained with no voice prompt")
+ap.add_argument("--warm", type=int, default=200)
 a = ap.parse_args()
 RUN = Path(f"data/tts/runs/{a.name}"); RUN.mkdir(parents=True, exist_ok=True)
 torch.manual_seed(0); random.seed(0)
 
 tts = ChatterboxMultilingualTTS.from_pretrained(device="cuda")
 t3, hp = tts.t3, tts.t3.hp
+if a.flow: tts.s3gen.flow.load_state_dict(torch.load(a.flow, map_location="cuda")); print("flow", a.flow, flush=True)
 feats = torch.load("data/tts/feats.pt")
 train = [json.loads(l) for l in open("data/tts/train.jsonl")]
 evalr = [json.loads(l) for l in open("data/tts/eval.jsonl")]
@@ -45,7 +50,7 @@ for n, p in t3.named_parameters():
 params = [p for p in t3.parameters() if p.requires_grad]
 print(f"trainable {sum(p.numel() for p in params)/1e6:.1f}M", flush=True)
 opt = torch.optim.AdamW(params, lr=a.lr, weight_decay=0.0)
-warm = 200
+warm = a.warm
 sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min((s + 1) / warm, max(0.1, 1 - (s - warm) / max(1, a.steps - warm))))
 
 
@@ -60,7 +65,8 @@ def batch(rows):
     for _ in range(B):
         p = random.choice(prompt_pool); s = random.randint(0, max(0, len(p) - hp.speech_cond_prompt_len))
         p = p[s:s + hp.speech_cond_prompt_len]; pr.append(F.pad(p, (0, hp.speech_cond_prompt_len - len(p)), value=0))
-    cond = T3Cond(speaker_emb=spk_mean.expand(B, -1).to(torch.bfloat16), cond_prompt_speech_tokens=torch.stack(pr).cuda(),
+    prompt = None if random.random() < a.prompt_drop else torch.stack(pr).cuda()
+    cond = T3Cond(speaker_emb=spk_mean.expand(B, -1).to(torch.bfloat16), cond_prompt_speech_tokens=prompt,
                   emotion_adv=0.5 * torch.ones(B, 1, 1, device="cuda", dtype=torch.bfloat16))
     return cond, T.cuda(), tl.cuda(), S.cuda(), sl.cuda()
 
@@ -76,23 +82,33 @@ def t3_loss(cond, T, tl, S, sl):
 
 
 def render(step):
-    out = RUN / f"samples_{step}"; out.mkdir(exist_ok=True)
+    """Two versions per sentence: ref/ = conditioned on one real clip of him (6 s prompt for T3, 10 s for S3Gen);
+    noref/ = no audio of him at all, only the averaged voice fingerprints -> what the model itself has learned."""
     t3.eval(); t3.tfmr.config.use_cache = True
     ref = next((r for r in evalr if r["id"] == a.ref), evalr[0])
-    with torch.autocast("cuda", dtype=torch.bfloat16):
+    for mode in ["ref", "noref"]:
+        out = RUN / f"samples_{step}" / mode; out.mkdir(parents=True, exist_ok=True)
         tts.prepare_conditionals(ref["path"], exaggeration=0.5)
         tts.conds.t3.speaker_emb = spk_mean.float()
-        for r in evalr[1:13]:
-            try:
-                w = tts.generate(r["text"], language_id="sw", exaggeration=0.5, cfg_weight=0.3, temperature=0.8)
-                sf.write(out / f"{r['id']}.wav", w.squeeze(0).float().numpy(), tts.sr)
-            except Exception as e: print("render failed", r["id"], e, flush=True)
+        if mode == "noref":
+            tts.conds.t3.cond_prompt_speech_tokens = None; tts.conds.t3.cond_prompt_speech_emb = None
+            g = tts.conds.gen
+            g["prompt_token"] = g["prompt_token"][:, :0]; g["prompt_token_len"] = torch.zeros_like(g["prompt_token_len"])
+            g["prompt_feat"] = g["prompt_feat"][:, :0]
+            g["embedding"] = torch.load("data/tts/xv_mean.pt").cuda()[None].to(g["embedding"].dtype)
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            for r in evalr[1:13]:
+                try:
+                    torch.manual_seed(1)
+                    w = tts.generate(r["text"], language_id="sw", exaggeration=0.5, cfg_weight=0.3, temperature=0.8)
+                    sf.write(out / f"{r['id']}.wav", w.squeeze(0).float().numpy(), tts.sr)
+                except Exception as e: print("render failed", mode, r["id"], repr(e), flush=True)
     # inference switches attention to eager + output_attentions for its alignment monitor: undo for training
     c = t3.tfmr.config; c.output_attentions = False; c._attn_implementation = "sdpa"
     t3.train(); t3.tfmr.config.use_cache = False
 
 
-if not (RUN / "samples_0").exists(): render(0)        # the untouched model, same sentences, for comparison
+if not (RUN / "samples_0").exists() and not a.no_base: render(0)        # the untouched model, same sentences, for comparison
 t3.train(); step, t0, logf = 0, time.time(), open(RUN / "log.jsonl", "a")
 order = sorted(train, key=lambda r: r["dur"])
 buckets = [order[i:i + a.bs] for i in range(0, len(order), a.bs)]
