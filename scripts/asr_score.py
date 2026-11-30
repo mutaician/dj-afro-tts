@@ -41,7 +41,7 @@ def edits(r, h, unit):
 
 # where each system comes from / who can use it (checked on the HF API without a token, 2026-11-23)
 ACCESS = {
-    **{f"sauti-nemo-tdt-{k}": ("yours, local", "fine-tune sweep run") for k in ["ep30", "lr1e4", "l8", "head"]},
+    **{f"sauti-nemo-tdt-{k}": ("yours, local", "fine-tune sweep run") for k in ["ep30", "lr1e4", "l8", "head", "b3"]},
     "sauti-nemo-tdt-ft1": ("yours, local", "sauti-nemo-tdt fine-tuned here on your ~290 corrected DJ Afro clips — never leaves this machine"),
     "sauti-asr-v2.2": ("private", "msingiai, internal — powers the Msingi AI API platform"),
     "sauti-asr-v2.3": ("private", "msingiai, internal"),
