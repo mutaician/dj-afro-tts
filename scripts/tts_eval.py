@@ -8,6 +8,7 @@ from pathlib import Path
 mode, run = sys.argv[1], sys.argv[2]; R = Path(f"data/tts/runs/{run}")
 ev = {json.loads(l)["id"]: json.loads(l) for l in open("data/tts/eval.jsonl")}
 files = {f"{p.parent.name}/{p.stem}": str(p) for p in sorted(R.glob("samples_*/*.wav"))}
+files.update({f"{p.parent.parent.name}:{p.parent.name}/{p.stem}": str(p) for p in sorted(R.glob("samples_*/*/*.wav"))})
 ids = sorted({k.split("/")[1] for k in files})
 files.update({f"real/{i}": ev[i]["path"] for i in ids})
 if mode == "asr":
@@ -25,7 +26,7 @@ else:
     asr = json.loads((R / "asr.json").read_text())
     enc = EncoderClassifier.from_hparams("speechbrain/spkrec-ecapa-voxceleb", savedir="data/models/ecapa", run_opts={"device": "cuda"})
     ref = np.mean([np.load(f"data/clips/{f}/ref.npy") for f in ["Wq3dtwr5cwI", "B3e5N13GkSo", "r-F8biJW9T0"]], 0); ref /= np.linalg.norm(ref)
-    groups = sorted({k.split("/")[0] for k in files}, key=lambda g: (g != "real", int(g.split("_")[1]) if "_" in g else -1))
+    groups = sorted({k.split("/")[0] for k in files}, key=lambda g: (g != "real", int(g.split("_")[1].split(":")[0]) if "_" in g else -1, g))
     print(f"{'version':16} {'CER':>6} {'voice sim':>9}   (CER: lower = clearer; sim: higher = more like him; real clips = ceiling)")
     for g in groups:
         ks = [k for k in files if k.startswith(g + "/")]
