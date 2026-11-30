@@ -21,7 +21,7 @@ the parts where he alone is talking, and transcribes it. Training comes after th
 | ASR benchmark | 42 systems tested on 41 hand-transcribed clips |
 | Fine-tuned ASR (sauti-nemo-tdt-0.6b + ~490 hand-corrected clips) | **12.2 % CER / 34.0 % WER** (base model: 15.3 % CER) |
 | TTS run 1: Chatterbox Multilingual, T3 LoRA, 23 min | voice similarity 0.60 → 0.63 (real clips: 0.72); speech is intelligible |
-| TTS run 2: also fine-tunes S3Gen (the voice-sound stage), ~3 h | in progress |
+| TTS run 2: + S3Gen full fine-tune (75 min) + T3 LoRA r64 15k steps (90 min) | voice similarity **0.73 with a reference clip, 0.81 with none** (real clips: 0.72); best checkpoint ~3k steps, later ones overfit |
 
 Transcripts mix model output with hand corrections and still contain errors. Sheng and Kikuyu are hard for every
 ASR model we tried.
