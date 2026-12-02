@@ -6,7 +6,7 @@ This card documents a single-speaker speech corpus used in the DJ Afro TTS exper
 
 The project examined 12 narrated films listed in [`sources.csv`](../sources.csv). Training clips came from eight of those films. The pipeline separated vocal stems, matched speaker embeddings to the target narrator, trimmed clip boundaries and filtered damaged audio, other speakers and audible movie sounds. Separation and speaker filtering can leave residual audio.
 
-Training transcripts came from manual corrections or agreement between a fine-tuned NeMo TDT system and a Swahili Whisper model. The build script normalizes text and spells out numbers. Manually skipped clips, including clips marked as Kikuyu, are excluded from training.
+Training transcripts came from manual corrections or agreement between the fine-tuned NeMo TDT checkpoint `tdt-b3.nemo` and a Swahili Whisper model. The build script normalizes text and spells out numbers. Manually skipped clips, including clips marked as Kikuyu, are excluded from training. [Released NeMo ASR checkpoint](https://huggingface.co/mutaician/dj-afro-tts-asr)
 
 ## Known errors
 

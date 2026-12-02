@@ -39,9 +39,10 @@ def edits(r, h, unit):
     o = jiwer.process_characters(r, h or "<empty>"); return o.substitutions + o.deletions + o.insertions, len(r)
 
 
-# where each system comes from / who can use it (checked on the HF API without a token, 2026-11-23)
+# Where each system comes from and how to access it.
 ACCESS = {
-    **{f"sauti-nemo-tdt-{k}": ("yours, local", "fine-tune sweep run") for k in ["ep30", "lr1e4", "l8", "head", "b3"]},
+    **{f"sauti-nemo-tdt-{k}": ("yours, local", "fine-tune sweep run") for k in ["ep30", "lr1e4", "l8", "head"]},
+    "sauti-nemo-tdt-b3": ("open", "mutaician/dj-afro-tts-asr, CC BY 4.0"),
     "sauti-nemo-tdt-ft1": ("yours, local", "sauti-nemo-tdt fine-tuned here on your ~290 corrected DJ Afro clips — never leaves this machine"),
     "sauti-asr-v2.2": ("private", "msingiai, internal — powers the Msingi AI API platform"),
     "sauti-asr-v2.3": ("private", "msingiai, internal"),

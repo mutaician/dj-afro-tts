@@ -9,7 +9,7 @@ filters for clips with only the narrator speaking, and transcribes the clips for
 
 The research code is available under the [MIT License](LICENSE). The dataset is released under CC BY-NC 4.0,
 and the fine-tuned weights for the selected 3,000-step checkpoint are released under CC BY 4.0.
-[Dataset on Hugging Face](https://huggingface.co/datasets/mutaician/dj-afro-tts-dataset) · [Model on Hugging Face](https://huggingface.co/mutaician/dj-afro-tts)
+[Dataset on Hugging Face](https://huggingface.co/datasets/mutaician/dj-afro-tts-dataset) · [TTS model on Hugging Face](https://huggingface.co/mutaician/dj-afro-tts) · [ASR model on Hugging Face](https://huggingface.co/mutaician/dj-afro-tts-asr)
 
 See the [dataset card](docs/dataset-card.md) and [model card](docs/model-card.md) for provenance, training and
 evaluation.
@@ -22,7 +22,7 @@ evaluation.
 | Clips of him (speaker-filtered, damaged source audio removed) | 5,391 clips, **7.0 h** |
 | "Only him" clips (no actor voices or movie sound in the pauses) | 4,307 clips, **5.5 h**, used for TTS |
 | ASR benchmark | 42 systems tested on 41 hand-transcribed clips |
-| Fine-tuned ASR (sauti-nemo-tdt-0.6b + ~490 hand-corrected clips) | **12.2 % CER / 34.0 % WER** (base model: 15.3 % CER) |
+| Fine-tuned ASR (`tdt-b3.nemo`, 440 hand-corrected training clips and 48 development clips) | **12.2% CER / 34.0% WER** on 41 held-out clips (Sauti base: 15.3% CER / 42.2% WER) |
 | TTS run 1: Chatterbox Multilingual, T3 LoRA, 23 min | voice similarity 0.60 → 0.63 (real clips: 0.72); speech is intelligible |
 | TTS run 2: + S3Gen flow fine-tune (75 min) + T3 LoRA r64 15k steps (90 min) | Best T3 checkpoint: **3,000 steps**. ECAPA cosine similarity: 0.73 with a reference clip, 0.81 without one (real clips: 0.72). |
 
