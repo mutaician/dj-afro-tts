@@ -2,6 +2,8 @@
 
 This experimental Swahili text-to-speech model adapts [Chatterbox Multilingual](https://huggingface.co/ResembleAI/chatterbox) to the rhythm and delivery of Kenyan narrator DJ Afro. [Download the weights and see the inference example on Hugging Face](https://huggingface.co/mutaician/dj-afro-tts).
 
+The Hugging Face model card has three synthetic audio samples, including the same line generated with and without a voice reference. [Listen to checkpoint 3,000](https://huggingface.co/mutaician/dj-afro-tts#listen-to-checkpoint-3000)
+
 ## Training and checkpoint
 
 The experiment fine-tuned the S3Gen flow model, then trained a rank-64 T3 LoRA adapter for 15,000 steps. The training corpus contains 4,307 clips with about 5.5 hours of speech. See the [dataset card](dataset-card.md) for its provenance and transcript quality.

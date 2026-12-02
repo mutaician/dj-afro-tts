@@ -6,7 +6,15 @@ This card documents a single-speaker speech corpus used in the DJ Afro TTS exper
 
 The project examined 12 narrated films listed in [`sources.csv`](../sources.csv). Training clips came from eight of those films. The pipeline separated vocal stems, matched speaker embeddings to the target narrator, trimmed clip boundaries and filtered damaged audio, other speakers and audible movie sounds. Separation and speaker filtering can leave residual audio.
 
-Training transcripts came from manual corrections or agreement between a fine-tuned NeMo TDT system and a Swahili Whisper model. The build script normalizes text and spells out numbers. Manually skipped clips, including clips marked as Kikuyu, are excluded from training. Automatic transcripts may contain recognition and code-switching errors.
+Training transcripts came from manual corrections or agreement between a fine-tuned NeMo TDT system and a Swahili Whisper model. The build script normalizes text and spells out numbers. Manually skipped clips, including clips marked as Kikuyu, are excluded from training.
+
+## Known errors
+
+Listening checks found clips with incorrect transcripts. Transcripts can omit words, substitute similar-sounding words, or misrepresent Sheng and switches between Swahili and English. Most training transcripts were generated automatically (3,912 of 4,307). Manually reviewed clips can still contain mistakes, and filtered audio may retain background sound or another speaker.
+
+## Help correct the dataset
+
+If you spot a transcription or audio error, report the split (`train` or `validation`) and `clip_id` in the Hugging Face Community tab. For a transcript error, share the current text and your proposed correction. For a wrong speaker, background sound, or a cut-off word, note what you heard and the approximate timestamp if possible. [Report a dataset correction](https://huggingface.co/datasets/mutaician/dj-afro-tts-dataset/discussions)
 
 ## Splits
 

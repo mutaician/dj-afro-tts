@@ -5,7 +5,7 @@
 Text gets the same treatment as the training text: lower case, no punctuation (commas -> sentence chunks), digits as
 words. Long text is split at . ! ? and joins of ~180 characters; the pieces are joined with a short pause.
 mode "noref": no audio of him, only averaged voice fingerprints (the voice the model learned; varies per take).
-mode "ref":   conditioned on one real clip of him (steadier, more uniform voice).
+mode "ref":   conditioned on a reference recording passed as reference_path, or the first local evaluation clip.
 """
 import json, random, re, sys
 from pathlib import Path
@@ -50,7 +50,7 @@ class Voice:
             torch.save(torch.stack([feats[i]["spk"] for i in ids if i in feats]).mean(0, keepdim=True), sp)
         self.spk = torch.load(sp).cuda(); self.xv = torch.load("data/tts/xv_mean.pt").cuda()
 
-    def _conds(self, mode, exaggeration):
+    def _conds(self, mode, exaggeration, reference_path):
         tts = self.tts
         if mode == "noref":
             g = self.base_gen
@@ -65,20 +65,21 @@ class Voice:
                 },
             )
         else:
-            with open("data/tts/eval.jsonl") as f:
-                ref = json.loads(f.readline())["path"]
-            tts.prepare_conditionals(ref, exaggeration=exaggeration)
+            if reference_path is None:
+                with open("data/tts/eval.jsonl") as f:
+                    reference_path = json.loads(f.readline())["path"]
+            tts.prepare_conditionals(reference_path, exaggeration=exaggeration)
             tts.conds.t3.speaker_emb = self.spk.float()
 
     @torch.inference_mode()
     def say(self, text, step=None, mode="noref", exaggeration=0.5, cfg_weight=0.3, temperature=0.8, seed=None, pause=0.25,
-            consistent=True):
+            consistent=True, *, reference_path=None):
         """consistent: long text is generated in parts; with True, the first part(s) generated (>= 2 s) become the reference for the
         remaining parts, so the voice stays the same through one take (each take still differs from the next)."""
         step = step or self.steps[-1]
         seed = random.randint(0, 10**6) if seed is None else int(seed)
         tf = self.tts.t3.tfmr; tf.set_adapter(str(step))
-        self._conds(mode, exaggeration)
+        self._conds(mode, exaggeration, reference_path)
         parts, texts, anchor, anchored = [], chunks(text), [], False
         with torch.autocast("cuda", dtype=torch.bfloat16):
             for k, c in enumerate(texts):
