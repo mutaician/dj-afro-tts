@@ -4,12 +4,12 @@ An experiment to build a text-to-speech voice that sounds like **DJ Afro**, the 
 films in fast Swahili and Sheng, mixed with English and some Kikuyu. The aim is naturalness: his pace, energy,
 pauses and code-switching, not only his timbre.
 
-No DJ Afro dataset exists, so most of this repo builds one: it pulls his narration out of the film audio, keeps only
-the parts where he alone is talking, and transcribes it. Training comes after that.
+Most of this repo documents how the research corpus was built. The pipeline extracts the narration from film audio,
+filters for clips with only the narrator speaking, and transcribes the clips for training.
 
-> **What's not in this repo:** audio, transcripts, clips, model weights and generated pages (`data/`, `reports/`).
-> They come from copyrighted films and a real person's voice, so they stay on the training machine and are never
-> uploaded. The scripts recreate everything from `sources.csv`.
+The research code is available under the [MIT License](LICENSE). See the [dataset card](docs/dataset-card.md)
+and [model card](docs/model-card.md) for provenance, training and evaluation. Audio, transcripts, voice embeddings,
+model weights and generated samples remain local while release permissions are pending.
 
 ## Status (Nov 2026)
 
@@ -21,7 +21,7 @@ the parts where he alone is talking, and transcribes it. Training comes after th
 | ASR benchmark | 42 systems tested on 41 hand-transcribed clips |
 | Fine-tuned ASR (sauti-nemo-tdt-0.6b + ~490 hand-corrected clips) | **12.2 % CER / 34.0 % WER** (base model: 15.3 % CER) |
 | TTS run 1: Chatterbox Multilingual, T3 LoRA, 23 min | voice similarity 0.60 → 0.63 (real clips: 0.72); speech is intelligible |
-| TTS run 2: + S3Gen full fine-tune (75 min) + T3 LoRA r64 15k steps (90 min) | voice similarity **0.73 with a reference clip, 0.81 with none** (real clips: 0.72); best checkpoint ~3k steps, later ones overfit |
+| TTS run 2: + S3Gen flow fine-tune (75 min) + T3 LoRA r64 15k steps (90 min) | Best T3 checkpoint: **3,000 steps**. ECAPA cosine similarity: 0.73 with a reference clip, 0.81 without one (real clips: 0.72). |
 
 Transcripts mix model output with hand corrections and still contain errors. Sheng and Kikuyu are hard for every
 ASR model we tried.
@@ -62,7 +62,7 @@ All of this runs on one RTX 5060 laptop GPU (8 GB).
 | Clip cleaning | `fix_edges.py`, `find_damage.py`, `check_inside.py`, `purity.py`, `movie_clf.py`, `inspect_region.py` |
 | ASR benchmark | `asr_hf.py`, `asr_nemo.py`, `asr_omni.py`, `asr_api.py`, `asr_download.py`, `asr_score.py`, `asr_*.sh`, `speed_test.sh`, `speed_score.py` |
 | ASR fine-tune and transcripts | `transcribe_all.py`, `make_correct.py`, `ft_tdt.py`, `ft_sweep.sh` |
-| TTS | `numwords.py`, `tts_build.py`, `tts_prep.py`, `tts_train.py`, `s3gen_train.py`, `tts_long.sh`, `tts_eval.py`, `tts_page.py` |
+| TTS | `numwords.py`, `tts_build.py`, `tts_prep.py`, `tts_train.py`, `s3gen_train.py`, `tts_long.sh`, `tts_eval.py`, `tts_infer.py`, `tts_render.py`, `tts_page.py`, `tts_play.py` |
 | Review UI | `review.py`: a small local web page for listening tests and hand correction. Answers are saved as you go. |
 
 Each script's docstring at the top gives its exact usage, inputs and outputs.
@@ -74,27 +74,27 @@ There are three Python environments, because the libraries pin conflicting versi
 | Env | Used for | Setup |
 |---|---|---|
 | main (Python 3.12) | data pipeline, most ASR, review pages | `uv sync` |
-| `.venv-tts` (Python 3.11) | Chatterbox training and inference | `uv venv -p 3.11 .venv-tts && uv pip install --python .venv-tts/bin/python chatterbox-tts peft "setuptools<81"`, then torch 2.9 cu128 (Chatterbox pins torch 2.6, which doesn't support RTX 50-series GPUs) |
-| NeMo venv | NeMo ASR (benchmark, `ft_tdt.py`, `tts_eval.py asr`) | a separate NeMo 2.x environment; scripts take its path |
+| `.venv-tts` (Python 3.11) | Chatterbox training and inference | `uv venv -p 3.11 .venv-tts && uv pip install --python .venv-tts/bin/python chatterbox-tts==0.1.7 peft==0.22.0 "setuptools<81"`, then install PyTorch and torchaudio 2.9.1 from the cu128 index for RTX 50-series GPUs |
+| NeMo venv | NeMo ASR (benchmark, `ft_tdt.py`, `tts_eval.py asr`) | A separate NeMo 2.x environment. Some ASR scripts reference the original machine's paths, local model files and the companion `asr-models-test/nemo_worker.py`. |
 
 Other requirements:
 - `ffmpeg` and `yt-dlp` on PATH.
 - A Hugging Face token for pyannote.
 - API keys in `.env` only for `asr_api.py`. `.env` is gitignored.
 
-Typical order:
+Original pipeline order. Reproducing the reported results requires the source audio, original manual annotations and local ASR dependencies.
 
 ```bash
-uv run python scripts/download.py && scripts/scale.sh <video ids>      # data
+bash scripts/scale.sh <video ids>                                         # download and extract clips
 uv run python scripts/fix_edges.py && uv run python scripts/find_damage.py && uv run python scripts/purity.py
 uv run python scripts/transcribe_all.py ...                              # drafts, then hand-correct with make_correct.py + review.py
 python3 scripts/tts_build.py && .venv-tts/bin/python scripts/tts_prep.py
-scripts/tts_long.sh                                                      # S3Gen + T3 fine-tune
+bash scripts/tts_long.sh                                                 # S3Gen + T3 fine-tune
 python3 scripts/tts_page.py cb2 && uv run python scripts/review.py data/review/tts_cb2.json --port 8796
 ```
 
 ## Use and ethics
 
-This is a private research experiment. The voice belongs to a real person, and the source audio comes from
-copyrighted films. Datasets, weights and generated audio are not shared or published, and there is no public demo.
-Any use beyond research would need DJ Afro's consent.
+This research studies a recognizable voice. Use recordings you have permission to process, and obtain the
+speaker's permission before training or distributing a model of their voice. The code license covers the software
+and its documentation. Permissions for the recordings, transcripts and voice model are separate.

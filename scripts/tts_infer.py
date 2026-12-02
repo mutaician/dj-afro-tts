@@ -1,7 +1,7 @@
 """Load the fine-tuned DJ Afro Chatterbox (S3Gen flow + every T3 LoRA checkpoint of a run) and synthesize any text.
 
   from tts_infer import Voice
-  v = Voice("cb2"); wav = v.say("habari yako", step=15000)        # numpy float32 at v.sr
+  v = Voice("cb2"); wav, info = v.say("habari yako", step=3000)  # numpy float32 at v.sr
 Text gets the same treatment as the training text: lower case, no punctuation (commas -> sentence chunks), digits as
 words. Long text is split at . ! ? and joins of ~180 characters; the pieces are joined with a short pause.
 mode "noref": no audio of him, only averaged voice fingerprints (the voice the model learned; varies per take).
@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np, soundfile as sf, torch
 sys.path.insert(0, str(Path(__file__).parent))
 from numwords import spell_numbers
-from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+from chatterbox.mtl_tts import ChatterboxMultilingualTTS, Conditionals, T3Cond
 from peft import PeftModel
 
 
@@ -37,6 +37,7 @@ class Voice:
         R = Path(f"data/tts/runs/{run}")
         flow = flow or sorted(Path("data/tts/runs/sg1").glob("flow_*.pt"), key=lambda p: int(p.stem.split("_")[1]))[-1]
         self.tts = tts = ChatterboxMultilingualTTS.from_pretrained(device="cuda")
+        self.base_gen = tts.conds.gen
         tts.s3gen.flow.load_state_dict(torch.load(flow, map_location="cuda"))
         self.steps = sorted(int(p.name.split("_")[1]) for p in R.glob("lora_*"))
         t3 = tts.t3; t3.to(torch.bfloat16)
@@ -48,17 +49,26 @@ class Voice:
             feats = torch.load("data/tts/feats.pt"); ids = [json.loads(l)["id"] for l in open("data/tts/train.jsonl")]
             torch.save(torch.stack([feats[i]["spk"] for i in ids if i in feats]).mean(0, keepdim=True), sp)
         self.spk = torch.load(sp).cuda(); self.xv = torch.load("data/tts/xv_mean.pt").cuda()
-        self.ref = json.loads(open("data/tts/eval.jsonl").readline())["path"]
 
     def _conds(self, mode, exaggeration):
         tts = self.tts
-        tts.prepare_conditionals(self.ref, exaggeration=exaggeration)
-        tts.conds.t3.speaker_emb = self.spk.float()
         if mode == "noref":
-            tts.conds.t3.cond_prompt_speech_tokens = None; tts.conds.t3.cond_prompt_speech_emb = None
-            g = tts.conds.gen
-            g["prompt_token"] = g["prompt_token"][:, :0]; g["prompt_token_len"] = torch.zeros_like(g["prompt_token_len"])
-            g["prompt_feat"] = g["prompt_feat"][:, :0]; g["embedding"] = self.xv[None].to(g["embedding"].dtype)
+            g = self.base_gen
+            tts.conds = Conditionals(
+                T3Cond(speaker_emb=self.spk.float(), emotion_adv=self.spk.new_full((1, 1, 1), exaggeration)),
+                {
+                    "prompt_token": g["prompt_token"][:, :0],
+                    "prompt_token_len": torch.zeros_like(g["prompt_token_len"]),
+                    "prompt_feat": g["prompt_feat"][:, :0],
+                    "prompt_feat_len": None,
+                    "embedding": self.xv[None].to(g["embedding"].dtype),
+                },
+            )
+        else:
+            with open("data/tts/eval.jsonl") as f:
+                ref = json.loads(f.readline())["path"]
+            tts.prepare_conditionals(ref, exaggeration=exaggeration)
+            tts.conds.t3.speaker_emb = self.spk.float()
 
     @torch.inference_mode()
     def say(self, text, step=None, mode="noref", exaggeration=0.5, cfg_weight=0.3, temperature=0.8, seed=None, pause=0.25,
