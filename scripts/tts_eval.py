@@ -5,6 +5,8 @@ similarity (ECAPA cosine to DJ Afro's reference voice). Real clips of the same s
 """
 import json, re, sys, unicodedata
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from paths import ASR_ROOT  # noqa: E402
 mode, run = sys.argv[1], sys.argv[2]; R = Path(f"data/tts/runs/{run}")
 ev = {json.loads(l)["id"]: json.loads(l) for l in open("data/tts/eval.jsonl")}
 files = {f"{p.parent.name}/{p.stem}": str(p) for p in sorted(R.glob("samples_*/*.wav"))}
@@ -13,7 +15,7 @@ ids = sorted({k.split("/")[1] for k in files})
 files.update({f"real/{i}": ev[i]["path"] for i in ids})
 if mode == "asr":
     import librosa
-    sys.path.insert(0, "/home/mutaician/Codes/hf-sts-test/asr-models-test")
+    sys.path.insert(0, str(ASR_ROOT))
     from nemo_worker import Worker
     w = Worker("data/models/tdt-b3.nemo", "cuda")
     out = {k: w.offline(librosa.load(p, sr=16000)[0], 30.0, "sw-KE")["text"] for k, p in files.items()}

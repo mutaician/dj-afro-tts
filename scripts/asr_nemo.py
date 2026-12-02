@@ -4,9 +4,11 @@ Run with that project's NeMo venv (TMPDIR on disk: /tmp is a small RAM disk):
 SOURCE = local .nemo path or a Hugging Face repo id (its .nemo file is downloaded). No args = the two local Sauti models."""
 import json, os, sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from paths import ASR_ROOT  # noqa: E402
 import soundfile as sf
 
-T = Path("/home/mutaician/Codes/hf-sts-test/asr-models-test")
+T = ASR_ROOT
 sys.path.insert(0, str(T))
 from nemo_worker import Worker  # noqa: E402
 

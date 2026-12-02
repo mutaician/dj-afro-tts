@@ -7,10 +7,12 @@ Resumable: ids already in the output are skipped. Line: {"id", "hyp"}.
 """
 import json, sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from paths import ASR_ROOT  # noqa: E402
 
 MAN = [json.loads(l) for l in open("data/clips/manifest.jsonl")]
 WAV = Path("data/asr/wav16_all"); OUT = Path("data/asr/auto")
-T = Path("/home/mutaician/Codes/hf-sts-test/asr-models-test")
+T = ASR_ROOT
 
 
 def todo(name):
