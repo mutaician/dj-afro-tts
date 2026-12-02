@@ -7,9 +7,12 @@ pauses and code-switching, not only his timbre.
 Most of this repo documents how the research corpus was built. The pipeline extracts the narration from film audio,
 filters for clips with only the narrator speaking, and transcribes the clips for training.
 
-The research code is available under the [MIT License](LICENSE). See the [dataset card](docs/dataset-card.md)
-and [model card](docs/model-card.md) for provenance, training and evaluation. Audio, transcripts, voice embeddings,
-model weights and generated samples remain local while release permissions are pending.
+The research code is available under the [MIT License](LICENSE). The dataset is released under CC BY-NC 4.0,
+and the fine-tuned weights for the selected 3,000-step checkpoint are released under CC BY 4.0.
+[Dataset on Hugging Face](https://huggingface.co/datasets/mutaician/dj-afro-tts) · [Model on Hugging Face](https://huggingface.co/mutaician/dj-afro-tts)
+
+See the [dataset card](docs/dataset-card.md) and [model card](docs/model-card.md) for provenance, training and
+evaluation.
 
 ## Status (Nov 2026)
 
@@ -97,4 +100,4 @@ python3 scripts/tts_page.py cb2 && uv run python scripts/review.py data/review/t
 
 This research studies a recognizable voice. Use recordings you have permission to process, and obtain the
 speaker's permission before training or distributing a model of their voice. The code license covers the software
-and its documentation. Permissions for the recordings, transcripts and voice model are separate.
+and its documentation. The dataset and model cards describe the terms and attribution for the released artifacts.

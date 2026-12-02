@@ -1,6 +1,6 @@
 # DJ Afro TTS research dataset
 
-This card documents a single-speaker speech corpus used in the DJ Afro TTS experiment. The corpus contains Kenyan Swahili and Sheng narration, with English code-switching and some Kikuyu in the source material. The audio and transcripts are held locally while distribution permissions are pending.
+This card documents a single-speaker speech corpus used in the DJ Afro TTS experiment. The corpus contains Kenyan Swahili and Sheng narration, with English code-switching and some Kikuyu in the source material. [Download the dataset on Hugging Face](https://huggingface.co/datasets/mutaician/dj-afro-tts).
 
 ## Source and preparation
 
@@ -11,6 +11,10 @@ Training transcripts came from manual corrections or agreement between a fine-tu
 ## Splits
 
 - **Train** has 4,307 clips totaling 5.50 hours. Of these, 395 have manually corrected transcripts and 3,912 have automatic transcripts. Clips range from about 1.5 to 15 seconds.
-- **Evaluation** has 44 clips totaling about 3.6 minutes, all with manual transcripts. These clips are held out by clip ID. The three source films in evaluation also appear in training. Three entries retain transcript text even though a reviewer marked them as unclear or possibly from another speaker.
+- **Public validation** has 41 clips totaling about 3.3 minutes, all with manual transcripts. The release excludes three clips from the original 44-clip evaluation manifest because they were marked unclear or possibly from another speaker. Validation clips are held out by clip ID. Their three source films also appear in training.
 
-The local JSONL manifests have `id`, `path`, `text`, `dur` (seconds) and `src` (`hand` or `auto`). See [`tts_build.py`](../scripts/tts_build.py) for the selection rules and [`model-card.md`](model-card.md) for the TTS evaluation.
+The public Parquet files contain embedded FLAC `audio`, `text`, `clip_id`, `duration_seconds`, and `transcript_source` (`manual` or `automatic`). See [`tts_build.py`](../scripts/tts_build.py) for the selection rules and [`model-card.md`](model-card.md) for the TTS evaluation.
+
+## Release license
+
+The dataset is released under CC BY-NC 4.0. Attribute the DJ Afro TTS dataset to Cian (mutaician) and credit DJ Afro as the narrator. [Creative Commons Attribution-NonCommercial 4.0](https://creativecommons.org/licenses/by-nc/4.0/)
