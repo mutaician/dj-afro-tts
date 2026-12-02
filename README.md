@@ -14,6 +14,9 @@ and the fine-tuned weights for the selected 3,000-step checkpoint are released u
 See the [dataset card](docs/dataset-card.md) and [model card](docs/model-card.md) for provenance, training and
 evaluation.
 
+**Want to help?** [KNOWN_ISSUES.md](KNOWN_ISSUES.md) lists known problems anyone can pick up: wrong automatic
+transcripts (91% of the training text), missing pauses, the missing rolled "rrr", voice drift on long text, and more.
+
 ## Status (Nov 2026)
 
 | Stage | Result |
