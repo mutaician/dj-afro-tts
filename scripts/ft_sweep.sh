@@ -1,7 +1,8 @@
 #!/bin/bash
 # Does more / different training help? Each run picks its best epoch on the 31-clip dev set, then is scored on the 41 test clips.
 cd "$(dirname "$0")/.."
-PY=/home/mutaician/Codes/hf-sts-test/asr-models-test/.venv-nemo/bin/python
+source scripts/paths.sh
+PY="$ASR_MODELS_ROOT/.venv-nemo/bin/python"
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True TMPDIR=data/tmp
 run() { name=$1; shift; echo "== $name $*"; $PY scripts/ft_tdt.py $name "$@" > data/models/$name.out 2>&1 || { echo "FAILED $name"; tail -2 data/models/$name.out; return; }
         grep -E "^done" data/models/$name.out

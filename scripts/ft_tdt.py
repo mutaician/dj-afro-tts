@@ -7,8 +7,10 @@ Fits 8 GB: preprocessor + lower encoder layers frozen, top --layers conformer la
 encoder in bf16 autocast, loss in fp32. 10% of the corrected clips are held out as dev to pick the epoch.
 """
 import argparse, glob, json, random, re, site, sys, time, unicodedata
-site.addsitedir("data/pylib")   # numba-cuda (numba 0.68 dropped built-in CUDA; the TDT loss kernel needs it), kept out of the shared venv
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from paths import ASR_ROOT  # noqa: E402
+site.addsitedir("data/pylib")   # numba-cuda (numba 0.68 dropped built-in CUDA; the TDT loss kernel needs it), kept out of the shared venv
 
 import numpy as np, soundfile as sf, torch
 
@@ -30,7 +32,7 @@ ap.add_argument("--epochs", type=int, default=30); ap.add_argument("--layers", t
 ap.add_argument("--lr", type=float, default=5e-5); ap.add_argument("--bs", type=int, default=2); ap.add_argument("--accum", type=int, default=4)
 a = ap.parse_args()
 import os; DEBUG = os.environ.get("FT_DEBUG") == "1"
-SRC = "/home/mutaician/Codes/hf-sts-test/asr-models-test/models/sauti-nemo-tdt-0.6b/sauti-nemo-tdt-0.6b.nemo"
+SRC = str(ASR_ROOT / "models/sauti-nemo-tdt-0.6b/sauti-nemo-tdt-0.6b.nemo")
 WAV = Path("data/asr/wav16_all")
 
 

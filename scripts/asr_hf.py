@@ -6,10 +6,12 @@ Each line: {"id", "hyp", "secs"} (secs = decode time for that clip, model load e
 """
 import json, os, sys, time
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from paths import ASR_ROOT  # noqa: E402
 
 import librosa, torch
 
-LOCAL = Path("/home/mutaician/Codes/hf-sts-test/asr-models-test/models")
+LOCAL = ASR_ROOT / "models"
 # name: (family, checkpoint, settings)
 SYSTEMS = {
     "sauti-asr-v2.3":       ("whisper", LOCAL / "sauti-asr-v2.3", {"language": None, "repetition_penalty": 1.15}),

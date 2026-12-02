@@ -84,6 +84,14 @@ There are three Python environments, because the libraries pin conflicting versi
 | `.venv-tts` (Python 3.11) | Chatterbox training and inference | `uv venv -p 3.11 .venv-tts && uv pip install --python .venv-tts/bin/python chatterbox-tts==0.1.7 peft==0.22.0 "setuptools<81"`, then install PyTorch and torchaudio 2.9.1 from the cu128 index for RTX 50-series GPUs |
 | NeMo venv | NeMo ASR (benchmark, `ft_tdt.py`, `tts_eval.py asr`) | A separate NeMo 2.x environment. Some ASR scripts reference the original machine's paths, local model files and the companion `asr-models-test/nemo_worker.py`. |
 
+The NeMo scripts find the local `asr-models-test` companion project through `scripts/paths.py` (Python) and `scripts/paths.sh` (shell). They default to the original author's checkout, so existing setups need no change. On another machine, set the root once before running them:
+
+```sh
+export ASR_MODELS_ROOT=/path/to/asr-models-test
+```
+
+This overrides both the Python `ASR_ROOT` and the shell `ASR_MODELS_ROOT`, including the NeMo venv path and local model directories.
+
 Other requirements:
 - `ffmpeg` and `yt-dlp` on PATH.
 - A Hugging Face token for pyannote.
