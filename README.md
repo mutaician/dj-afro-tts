@@ -9,7 +9,7 @@ filters for clips with only the narrator speaking, and transcribes the clips for
 
 The research code is available under the [MIT License](LICENSE). The dataset is released under CC BY-NC 4.0,
 and the fine-tuned weights for the selected 3,000-step checkpoint are released under CC BY 4.0.
-[Dataset on Hugging Face](https://huggingface.co/datasets/mutaician/dj-afro-tts) · [Model on Hugging Face](https://huggingface.co/mutaician/dj-afro-tts)
+[Dataset on Hugging Face](https://huggingface.co/datasets/mutaician/dj-afro-tts-dataset) · [Model on Hugging Face](https://huggingface.co/mutaician/dj-afro-tts)
 
 See the [dataset card](docs/dataset-card.md) and [model card](docs/model-card.md) for provenance, training and
 evaluation.

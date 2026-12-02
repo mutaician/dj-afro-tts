@@ -1,6 +1,6 @@
 # DJ Afro TTS research dataset
 
-This card documents a single-speaker speech corpus used in the DJ Afro TTS experiment. The corpus contains Kenyan Swahili and Sheng narration, with English code-switching and some Kikuyu in the source material. [Download the dataset on Hugging Face](https://huggingface.co/datasets/mutaician/dj-afro-tts).
+This card documents a single-speaker speech corpus used in the DJ Afro TTS experiment. The corpus contains Kenyan Swahili and Sheng narration, with English code-switching and some Kikuyu in the source material. [Download the dataset on Hugging Face](https://huggingface.co/datasets/mutaician/dj-afro-tts-dataset).
 
 ## Source and preparation
 
