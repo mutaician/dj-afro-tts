@@ -14,8 +14,9 @@ and the fine-tuned weights for the selected 3,000-step checkpoint are released u
 See the [dataset card](docs/dataset-card.md) and [model card](docs/model-card.md) for provenance, training and
 evaluation.
 
-**Want to help?** [KNOWN_ISSUES.md](KNOWN_ISSUES.md) lists known problems anyone can pick up: wrong automatic
-transcripts (91% of the training text), missing pauses, the missing rolled "rrr", voice drift on long text, and more.
+**Want to help?** Known problems are tracked as [GitHub issues](https://github.com/mutaician/dj-afro-tts/issues):
+wrong automatic transcripts (91% of the training text), missing pauses, the missing rolled "rrr", voice drift on long
+text, and more. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [good first issues](https://github.com/mutaician/dj-afro-tts/issues?q=is%3Aopen+label%3A%22good+first+issue%22).
 
 ## Status (Nov 2026)
 

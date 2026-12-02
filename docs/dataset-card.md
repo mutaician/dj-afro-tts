@@ -14,7 +14,7 @@ Listening checks found clips with incorrect transcripts. Transcripts can omit wo
 
 ## Help correct the dataset
 
-The full list of known dataset problems (automatic transcripts, stripped pause commas, Kikuyu passages, numbers, hallucinated text) is in [KNOWN_ISSUES.md](../KNOWN_ISSUES.md#dataset).
+Known dataset problems (automatic transcripts, stripped pause commas, Kikuyu passages, numbers, hallucinated text) are tracked as [GitHub issues labelled `dataset`](https://github.com/mutaician/dj-afro-tts/issues?q=is%3Aopen+label%3Adataset).
 
 If you spot a transcription or audio error, report the split (`train` or `validation`) and `clip_id` in the Hugging Face Community tab. For a transcript error, share the current text and your proposed correction. For a wrong speaker, background sound, or a cut-off word, note what you heard and the approximate timestamp if possible. [Report a dataset correction](https://huggingface.co/datasets/mutaician/dj-afro-tts-dataset/discussions)
 
