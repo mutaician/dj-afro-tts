@@ -2,8 +2,9 @@
 
   from tts_infer import Voice
   v = Voice("cb2"); wav, info = v.say("habari yako", step=3000)  # numpy float32 at v.sr
-Text gets the same treatment as the training text: lower case, no punctuation (commas -> sentence chunks), digits as
-words. Long text is split at . ! ? and joins of ~180 characters; the pieces are joined with a short pause.
+Text gets the same treatment as the training text: lower case, punctuation , . ? ! kept (long text is split into
+sentence chunks), digits as words. Long text is split at . ! ? and joins of ~180 characters; the pieces are joined
+with a short pause.
 mode "noref": no audio of him, only averaged voice fingerprints (the voice the model learned; varies per take).
 mode "ref":   conditioned on a reference recording passed as reference_path, or the first local evaluation clip.
 """
@@ -17,7 +18,8 @@ from peft import PeftModel
 
 
 def norm(t):
-    t = t.lower().replace("’", "'"); t = re.sub(r"[^\w\s']", " ", t)
+    t = t.lower().replace("’", "'"); t = re.sub(r"[^\w\s'.,?!]", " ", t)
+    t = re.sub(r"\s+([.,?!])", r"\1", t)
     return re.sub(r"\s+", " ", t).strip()
 
 

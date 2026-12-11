@@ -20,7 +20,8 @@ AGREE, MIN_D, MAX_D = 0.30, 1.5, 15.0
 
 def norm(t):
     t = unicodedata.normalize("NFC", t).lower().replace("’", "'").replace("‘", "'")
-    t = re.sub(r"\[\?\]|<\|[^|]*\|>", " ", t); t = re.sub(r"[^\w\s']", " ", t); t = re.sub(r"(?<!\w)'|'(?!\w)", " ", t)
+    t = re.sub(r"\[\?\]|<\|[^|]*\|>", " ", t); t = re.sub(r"[^\w\s'.,?!]", " ", t); t = re.sub(r"(?<!\w)'|'(?!\w)", " ", t)
+    t = re.sub(r"\s+([.,?!])", r"\1", t)
     return re.sub(r"\s+", " ", t).strip()
 
 
